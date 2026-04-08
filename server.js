@@ -2,11 +2,22 @@ const express = require('express');
 const { GoogleAuth } = require('google-auth-library');
 
 const app = express();
-const PORT = 3000;
 
-// Load Google Service Account
+// Use Render port OR fallback to 3000
+const PORT = process.env.PORT || 3000;
+
+// 🔐 Load credentials from environment variable (REQUIRED for Render)
+let credentials;
+
+try {
+    credentials = JSON.parse(process.env.GOOGLE_CREDENTIALS);
+} catch (err) {
+    console.error('❌ Failed to parse GOOGLE_CREDENTIALS');
+    process.exit(1);
+}
+
 const auth = new GoogleAuth({
-    keyFile: './service-account.json',
+    credentials,
     scopes: ['https://www.googleapis.com/auth/cloud-platform'],
 });
 
@@ -26,7 +37,7 @@ async function getAccessToken() {
     const client = await auth.getClient();
     const tokenResponse = await client.getAccessToken();
 
-    const token = tokenResponse.token;
+    const token = tokenResponse?.token;
 
     if (!token) {
         throw new Error('No access token received');
@@ -39,7 +50,7 @@ async function getAccessToken() {
     return token;
 }
 
-// 🔑 Token endpoint (MAIN)
+// 🔑 Token endpoint
 app.get('/token', async (req, res) => {
     try {
         console.log('🔥 Token request received');
@@ -58,12 +69,12 @@ app.get('/token', async (req, res) => {
     }
 });
 
-// 🧪 Health check endpoint
+// 🧪 Health check
 app.get('/', (req, res) => {
     res.send('Auth server is running 🚀');
 });
 
 // Start server
 app.listen(PORT, () => {
-    console.log(`✅ Auth server running on http://localhost:${PORT}`);
+    console.log(`✅ Server running on port ${PORT}`);
 });
